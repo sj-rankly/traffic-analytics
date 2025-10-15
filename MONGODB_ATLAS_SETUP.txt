@@ -1,0 +1,111 @@
+========================================
+MONGODB ATLAS SETUP - Step by Step
+========================================
+
+STEP 1: Create MongoDB Atlas Account
+-------------------------------------
+1. Go to: https://www.mongodb.com/cloud/atlas/register
+2. Sign up (free, no credit card required)
+3. Choose "Create a Free Cluster"
+
+STEP 2: Create a Cluster
+-------------------------
+1. Choose a Cloud Provider:
+   - AWS / Google Cloud / Azure (any is fine)
+   - Select a free tier region (has "FREE TIER AVAILABLE" badge)
+   
+2. Cluster Name:
+   - Default name is fine (Cluster0)
+   - Or name it: traffic-analytics
+   
+3. Click "Create Cluster" (takes 3-5 minutes to provision)
+
+STEP 3: Create Database User
+-----------------------------
+1. Click "Database Access" in left sidebar
+2. Click "+ ADD NEW DATABASE USER"
+3. Choose "Password" authentication
+4. Username: admin (or whatever you want)
+5. Password: Click "Autogenerate Secure Password" 
+   → COPY THIS PASSWORD! You'll need it for the connection string
+6. Database User Privileges: "Atlas admin"
+7. Click "Add User"
+
+STEP 4: Whitelist Your IP
+--------------------------
+1. Click "Network Access" in left sidebar
+2. Click "+ ADD IP ADDRESS"
+3. Click "ALLOW ACCESS FROM ANYWHERE" (for development)
+   → IP Address: 0.0.0.0/0
+4. Click "Confirm"
+
+STEP 5: Get Connection String
+------------------------------
+1. Click "Database" in left sidebar
+2. Click "Connect" button on your cluster
+3. Choose "Connect your application"
+4. Driver: Node.js
+5. Version: 5.5 or later
+6. Copy the connection string - it looks like:
+   mongodb+srv://admin:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+
+7. IMPORTANT: Replace <password> with your actual password from Step 3
+
+STEP 6: Create .env.local File
+-------------------------------
+In your project root: /Users/tushark/agent-analytics-dashboard/.env.local
+
+```env
+# MongoDB Atlas
+MONGODB_URI=mongodb+srv://admin:YOUR_PASSWORD_HERE@cluster0.xxxxx.mongodb.net/traffic-analytics?retryWrites=true&w=majority
+
+# Google OAuth
+GOOGLE_CLIENT_ID=59339793151-8vanlgkv6ehvqgu13vdfpmp6f440hval.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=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
+GOOGLE_REDIRECT_URI=http://localhost:3004/api/auth/google/callback
+
+# OpenAI (optional, for LLM traffic classification)
+OPENAI_API_KEY=your-openai-api-key-here
+```
+
+IMPORTANT NOTES:
+----------------
+1. Replace YOUR_PASSWORD_HERE with the password you copied
+2. Add /traffic-analytics after .mongodb.net/ to specify the database name
+3. Keep the ?retryWrites=true&w=majority parameters
+
+Example of complete MONGODB_URI:
+mongodb+srv://admin:MyP@ssw0rd123@cluster0.ab1cd.mongodb.net/traffic-analytics?retryWrites=true&w=majority
+
+STEP 7: Test Connection
+------------------------
+Once you create the .env.local file, restart your server and it should connect automatically!
+
+The first time you run the app, MongoDB Atlas will automatically create:
+- Database: traffic-analytics
+- Collection: gaconnections (when first user connects GA4)
+
+You can view your data in MongoDB Atlas:
+1. Click "Database" → "Browse Collections"
+2. You'll see your data after the first OAuth flow completes
+
+TROUBLESHOOTING:
+----------------
+
+Error: "MongoServerError: bad auth"
+→ Wrong password in connection string
+
+Error: "MongoServerSelectionError: connection refused"
+→ IP not whitelisted (add 0.0.0.0/0 in Network Access)
+
+Error: "QuerySrvRecordNotFound"
+→ Typo in connection string
+
+READY TO GO:
+------------
+After creating .env.local with your MongoDB Atlas URI:
+1. pkill -f "next dev"
+2. rm -rf .next
+3. npm run dev
+4. Open http://localhost:3004/agent-analytics
+

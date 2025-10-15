@@ -1,0 +1,94 @@
+========================================
+SETUP INSTRUCTIONS - Traffic Analytics
+========================================
+
+YOU NEED TO DO THESE 3 THINGS:
+===============================
+
+1. UPDATE GOOGLE CLOUD CONSOLE
+-------------------------------
+Go to: https://console.cloud.google.com/apis/credentials
+Click on: "Traffic Analytics Dashboard"
+Update redirect URI to: http://localhost:3004/api/auth/google/callback
+Click: SAVE
+
+2. START MONGODB
+----------------
+Option A (Local MongoDB):
+  brew services start mongodb-community
+  (or just have MongoDB running on localhost:27017)
+
+Option B (MongoDB Atlas - Recommended):
+  1. Go to mongodb.com/cloud/atlas
+  2. Create free cluster
+  3. Get connection string
+  4. Create .env.local file with:
+     MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/traffic-analytics
+
+3. CREATE .env.local FILE
+-------------------------
+Create file: agent-analytics-dashboard/.env.local
+
+Add these lines:
+```
+# Google OAuth
+GOOGLE_CLIENT_ID=59339793151-8vanlgkv6ehvqgu13vdfpmp6f440hval.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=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
+GOOGLE_REDIRECT_URI=http://localhost:3004/api/auth/google/callback
+
+# MongoDB (choose one)
+MONGODB_URI=mongodb://localhost:27017/traffic-analytics
+# OR for Atlas:
+# MONGODB_URI=mongodb+srv://your-connection-string
+
+# OpenAI (for LLM traffic classification)
+OPENAI_API_KEY=your-openai-api-key-here
+```
+
+THEN RUN:
+=========
+
+1. Kill all node processes:
+   pkill -f "next dev"
+
+2. Clear cache:
+   rm -rf .next
+
+3. Start server:
+   npm run dev
+   (It will start on port 3004 or next available port)
+
+4. Open browser:
+   http://localhost:3004/agent-analytics
+
+5. Test the flow:
+   - Click "Connect with Google Analytics"
+   - Complete OAuth
+   - Select your GA4 property
+   - Click "Continue to Dashboard"
+   - See real GA4 data!
+
+TROUBLESHOOTING:
+================
+
+Issue: "No session token"
+Fix: Clear browser cookies and try again
+
+Issue: "Failed to fetch accounts"
+Fix: Check that OAuth scopes include analytics.readonly
+
+Issue: "Connection refused"
+Fix: Make sure MongoDB is running
+
+Issue: "redirect_uri_mismatch"
+Fix: Update Google Cloud Console redirect URI to match the port
+
+THE FLOW:
+=========
+
+1. OAuth Callback → Saves tokens to MongoDB (isActive: false)
+2. Property Selection → User chooses GA4 property (isActive: true)
+3. Dashboard → Shows real GA4 data using saved property
+
+This is exactly how Fibr's production services work!
+

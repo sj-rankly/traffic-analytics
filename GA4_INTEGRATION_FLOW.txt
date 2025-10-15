@@ -1,0 +1,134 @@
+========================================
+GA4 INTEGRATION FLOW (Fibr Production Pattern)
+========================================
+
+PROBLEM WE HAD:
+- We were trying to guess the GA4 property ID during OAuth callback
+- We were hardcoding property IDs or trying to auto-detect them
+- We were setting isActive: true immediately, before user selected a property
+- Result: PERMISSION_DENIED errors because wrong property IDs
+
+CORRECT FLOW (How Fibr Does It):
+=================================
+
+STEP 1: OAuth Callback
+----------------------
+Location: /api/auth/google/callback
+
+1. Exchange code for tokens (access_token, refresh_token)
+2. Get user info (id, email, name)
+3. Save to MongoDB with:
+   - accessToken
+   - refreshToken
+   - accessTokenExpiry
+   - userId, email
+   - isActive: FALSE  ← KEY: Not active yet!
+   - propertyId: NULL  ← KEY: No property yet!
+4. Create session token
+5. Redirect to /agent-analytics/setup  ← KEY: Not dashboard yet!
+
+STEP 2: Property Selection
+---------------------------
+Location: /agent-analytics/setup
+
+1. User lands on property selection page
+2. Frontend calls /api/ga4/accounts-properties
+3. API fetches accounts/properties from GA4 Admin API using access token
+4. User selects which property to track
+5. Frontend calls /api/ga4/save-property with accountId + propertyId
+6. API updates MongoDB:
+   - accountId: "294766712"
+   - propertyId: "12345678"  ← Now we know the right property!
+   - accountName: "FIbr New Website"
+   - propertyName: "Main Website"
+   - isActive: TRUE  ← NOW it's active!
+7. Redirect to /agent-analytics (dashboard)
+
+STEP 3: Fetch GA4 Data
+-----------------------
+Location: /api/ga4/data
+
+1. Get user session
+2. Load GA connection from MongoDB where isActive=true
+3. Use saved propertyId from database
+4. Call GA4 Data API:
+   POST https://analyticsdata.googleapis.com/v1beta/properties/{propertyId}:runReport
+5. Return data to dashboard
+
+DATABASE SCHEMA:
+================
+
+GAConnection {
+  userId: string (from Google OAuth)
+  email: string
+  accessToken: string
+  refreshToken: string
+  accessTokenExpiry: Date
+  
+  // These are NULL until Step 2:
+  accountId: string?
+  propertyId: string?
+  accountName: string?
+  propertyName: string?
+  
+  // FALSE until Step 2 completes:
+  isActive: boolean
+  
+  deleted: boolean
+}
+
+KEY DIFFERENCES FROM OLD CODE:
+===============================
+
+OLD (Wrong):
+- Tried to use property ID immediately after OAuth
+- Hardcoded property IDs
+- Set isActive: true immediately
+- Went straight to dashboard
+
+NEW (Correct):
+- OAuth just saves tokens, doesn't touch properties
+- User selects property from their actual GA4 account
+- isActive only set true after property selection
+- Dashboard only shown after isActive=true
+
+MONGO SETUP:
+============
+
+1. Install MongoDB locally or use MongoDB Atlas
+2. Set environment variable:
+   MONGODB_URI=mongodb://localhost:27017/traffic-analytics
+   (or your Atlas connection string)
+3. Server will auto-connect and create collections
+
+PORT ISSUE FIX:
+===============
+
+The port keeps changing because old processes are holding ports.
+Server is currently on port 3004.
+
+To fix permanently:
+1. Update Google Cloud Console redirect URI to:
+   http://localhost:3004/api/auth/google/callback
+2. Or kill all node processes and restart on 3001
+
+TESTING FLOW:
+=============
+
+1. Go to http://localhost:3004/agent-analytics
+2. Click "Connect with Google Analytics"
+3. Complete Google OAuth
+4. Should land on /agent-analytics/setup
+5. Select your GA4 property from the list
+6. Click "Continue to Dashboard"
+7. Should see real GA4 metrics
+
+WHY THIS WORKS:
+===============
+
+- We're following Fibr's production pattern exactly
+- MongoDB stores the selected property permanently
+- All GA4 API calls use the property the user chose
+- No more guessing or hardcoding property IDs
+- No more PERMISSION_DENIED errors
+

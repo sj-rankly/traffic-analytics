@@ -1,74 +1,59 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { parseSession, writeSession } from '@/lib/session'
-import { connectToDatabase } from '@/lib/mongodb/client'
-import GAConnection from '@/lib/mongodb/models/ga-connection'
 
-export async function POST(req: Request) {
-  console.log('🔧 [select-property] Starting property selection')
-  
-  const sess = await parseSession()
-  if (!sess) {
-    console.error('❌ [select-property] No session found')
-    return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
-  }
-
-  const { property, accountId, accountName, propertyName } = await req.json()
-  console.log('🔧 [select-property] Received:', { property, accountId, accountName, propertyName })
-  
-  // Support both formats: "properties/417960995" or just "417960995"
-  const propertyId = property?.startsWith('properties/') 
-    ? property 
-    : `properties/${property}`
-
-  if (!property) {
-    console.error('❌ [select-property] No property provided')
-    return NextResponse.json({ error: 'INVALID_PROPERTY' }, { status: 400 })
-  }
-
-  // Update MongoDB to set isActive=true and save property info
+export async function POST(request: NextRequest) {
   try {
-    await connectToDatabase()
-    
-    const updated = await GAConnection.findOneAndUpdate(
-      {
-        userId: sess.userId,
-        deleted: { $ne: true }
-      },
-      {
-        propertyId,
-        accountId,
-        accountName,
-        propertyName,
-        isActive: true, // NOW it's active!
-      },
-      { new: true }
-    )
+    const body = await request.json()
+    const { propertyId, accountId, propertyName, accountName } = body
 
-    if (updated) {
-      console.log('✅ [select-property] Updated MongoDB:', {
-        userId: sess.userId,
-        propertyId,
-        isActive: true
-      })
-    } else {
-      console.warn('⚠️ [select-property] No MongoDB record found to update')
+    if (!propertyId || !accountId) {
+      return NextResponse.json({ error: 'Missing propertyId or accountId' }, { status: 400 })
     }
-  } catch (mongoError) {
-    console.error('❌ [select-property] MongoDB update failed:', mongoError)
-  }
 
-  // Update session
-  const updatedSession = { 
-    ...sess, 
-    propertyId,
-    accountId,
-    accountName,
-    propertyName
+    // Get current session
+    const session = await parseSession()
+    if (!session) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    // Update session with property selection
+    const updatedSession = {
+      ...session,
+      propertyId,
+      accountId,
+      propertyName: propertyName || '',
+      accountName: accountName || '',
+      isActive: true
+    }
+
+    // Save updated session
+    await writeSession(updatedSession)
+
+    // Also update MongoDB if connection exists
+    try {
+      const { connectToDatabase } = await import('@/lib/mongodb/client')
+      const GAConnection = (await import('@/lib/mongodb/models/ga-connection')).default
+      
+      await connectToDatabase()
+      
+      await GAConnection.findOneAndUpdate(
+        { userId: session.userId, deleted: { $ne: true } },
+        {
+          propertyId,
+          accountId,
+          isActive: true,
+          updatedAt: new Date()
+        }
+      )
+      
+      console.log('✅ Updated GA connection with property selection:', { userId: session.userId, propertyId })
+    } catch (mongoError) {
+      console.error('⚠️ MongoDB update failed (session only):', mongoError)
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Error selecting property:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-  
-  console.log('🔧 [select-property] Updating session with:', { propertyId, accountId })
-  await writeSession(updatedSession)
-  console.log('✅ [select-property] Session updated successfully')
-  
-  return NextResponse.json({ ok: true })
 }

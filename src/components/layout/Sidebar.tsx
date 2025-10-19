@@ -1,11 +1,12 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Sun, Moon, BarChart3, MessageSquare, Globe, HelpCircle } from 'lucide-react'
+import { Sun, Moon, HelpCircle } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Icon } from '@iconify/react'
 
 export function Sidebar() {
   const { theme, setTheme } = useTheme()
@@ -19,19 +20,19 @@ export function Sidebar() {
   const navItems = [
     {
       title: 'Answer Engine Analytics',
-      icon: BarChart3,
+      icon: 'mdi:robot',
       link: '/dashboard',
       isActive: pathname === '/dashboard' || pathname.startsWith('/dashboard'),
     },
     {
-      title: 'Agent Analytics',
-      icon: MessageSquare,
+      title: 'Traffic Analytics',
+      icon: 'mdi:network',
       link: '/agent-analytics',
       isActive: pathname === '/agent-analytics' || pathname.startsWith('/agent-analytics'),
     },
     {
       title: 'Actionables',
-      icon: Globe,
+      icon: 'mdi:lightbulb',
       link: '#',
       isActive: false,
     },
@@ -55,7 +56,7 @@ export function Sidebar() {
                   item.isActive ? 'bg-accent text-accent-foreground' : ''
                 }`}
               >
-                <item.icon className="mr-3 h-4 w-4" />
+                <Icon icon={item.icon} className="mr-3 h-4 w-4" />
                 {item.title}
               </Button>
             </Link>

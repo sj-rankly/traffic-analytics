@@ -1,0 +1,2 @@
+export { GeoTab } from './GeoTab'
+

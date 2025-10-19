@@ -91,8 +91,8 @@ export function TopNav({
 
   const dateRangeOptions = [
     { value: '7 days', label: '7 days' },
-    { value: '30 days', label: '30 days' },
-    { value: '90 days', label: '90 days' }
+    { value: '14 days', label: '14 days' },
+    { value: '30 days', label: '30 days' }
   ]
 
   const handleTopicChange = (topic: string, checked: boolean) => {

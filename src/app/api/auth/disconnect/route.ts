@@ -1,29 +1,43 @@
-import { NextResponse } from 'next/server'
-import { clearSession, parseSession } from '@/lib/session'
-import { connectToDatabase } from '@/lib/mongodb/client'
-import GAConnection from '@/lib/mongodb/models/ga-connection'
+import { NextRequest, NextResponse } from 'next/server'
+import { parseSession, clearSession } from '@/lib/session'
 
-export async function POST() {
-  // Get current session to mark MongoDB connection as inactive
+export async function POST(request: NextRequest) {
   try {
-    const sess = await parseSession()
-    if (sess?.userId) {
-      await connectToDatabase()
-      
-      // Mark connection as inactive instead of deleting
-      await GAConnection.updateMany(
-        { userId: sess.userId, deleted: { $ne: true } },
-        { isActive: false }
-      )
-      
-      console.log('✅ Marked GA connection as inactive for user:', sess.userId)
+    console.log('🔌 [disconnect] Starting disconnect process')
+    
+    // Parse session to get user info
+    const session = await parseSession()
+    if (!session) {
+      console.log('❌ [disconnect] No session found')
+      return NextResponse.json({ error: 'No active session' }, { status: 401 })
     }
+    
+    console.log('✅ [disconnect] Session found:', { userId: session.userId })
+    
+    // Clear session data
+    try {
+      await clearSession()
+      console.log('✅ [disconnect] Session cleared successfully')
+    } catch (clearError) {
+      console.error('❌ [disconnect] Error clearing session:', clearError)
+      return NextResponse.json({ 
+        error: 'Failed to clear session',
+        details: clearError instanceof Error ? clearError.message : 'Unknown error'
+      }, { status: 500 })
+    }
+    
+    console.log('✅ [disconnect] Disconnect successful')
+    
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Disconnected successfully' 
+    })
+    
   } catch (error) {
-    console.error('⚠️ Error updating MongoDB on disconnect:', error)
+    console.error('❌ [disconnect] Error:', error)
+    return NextResponse.json({ 
+      error: 'Failed to disconnect',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 })
   }
-  
-  // Clear session cookie
-  await clearSession()
-  
-  return NextResponse.json({ ok: true })
 }

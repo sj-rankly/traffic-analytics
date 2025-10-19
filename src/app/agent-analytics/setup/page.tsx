@@ -115,7 +115,7 @@ export default function GASetupPage() {
             <div className="space-y-1">
               <div className="w-full justify-start h-10 px-3 body-text bg-accent text-accent-foreground rounded-md flex items-center">
                 <span className="mr-3 h-4 w-4">📊</span>
-                Agent Analytics
+                Traffic Analytics
               </div>
             </div>
           </nav>

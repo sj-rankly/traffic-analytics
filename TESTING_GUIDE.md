@@ -1,4 +1,4 @@
-# Testing Guide - Agent Analytics Dashboard
+# Testing Guide - Traffic Analytics Dashboard
 
 ## Quick Test Script
 

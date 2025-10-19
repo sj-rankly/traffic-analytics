@@ -1,6 +1,6 @@
 'use client'
 
-import { TrendingUp } from "lucide-react"
+import { TrendArrowUp } from '@/components/ui/modern-arrows'
 import { CartesianGrid, Line, LineChart, XAxis } from 'recharts'
 import {
   ChartConfig,
@@ -9,43 +9,53 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Expand } from 'lucide-react'
 
 interface PlatformTrendChartProps {
   dateRange: string
 }
 
 const chartConfig = {
-  'Organic Search': {
-    label: 'Organic Search',
-    color: '#10b981', // Emerald green
+  'organic': {
+    label: 'Organic',
+    color: '#34a853', // Green
   },
-  'Direct': {
+  'direct': {
     label: 'Direct',
-    color: '#f59e0b', // Amber
+    color: '#ea4335', // Red
   },
-  'Social': {
-    label: 'Social',
-    color: '#ef4444', // Red
-  },
-  'Paid Search': {
-    label: 'Paid Search',
-    color: '#8b5cf6', // Purple
-  },
-  'Referral': {
+  'referral': {
     label: 'Referral',
-    color: '#06b6d4', // Cyan
+    color: '#fbbc04', // Yellow
   },
-  'LLM': {
-    label: 'LLM',
-    color: '#3b82f6', // Blue
+  'LLMs': {
+    label: 'LLMs',
+    color: '#10a37f', // Teal
   },
-  'Other': {
+  'other': {
     label: 'Other',
     color: '#6b7280', // Gray
+  },
+  'social': {
+    label: 'Social',
+    color: '#ff6d01', // Orange
+  },
+  'email': {
+    label: 'Email',
+    color: '#46bdc6', // Cyan
+  },
+  'paid': {
+    label: 'Paid',
+    color: '#9334e6', // Purple
   },
 } satisfies ChartConfig
 
 export function PlatformTrendChart({ dateRange }: PlatformTrendChartProps) {
+  const [isExpanded, setIsExpanded] = useState(false)
+  
   const { data: trendData, isLoading, isError, error } = useQuery({
     queryKey: ['platformTrends', dateRange],
     queryFn: async () => {
@@ -117,8 +127,9 @@ export function PlatformTrendChart({ dateRange }: PlatformTrendChartProps) {
 
   console.log('🔍 Data keys:', dataKeys)
 
-  return (
-    <div className="h-full w-full">
+  // Reusable chart component
+  const renderChart = (isExpanded: boolean = false) => (
+    <div className={`${isExpanded ? 'h-[600px] w-full' : 'h-full w-full'}`}>
       {/* Color Legend */}
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-4">
         {dataKeys.map((key) => {
@@ -129,21 +140,21 @@ export function PlatformTrendChart({ dateRange }: PlatformTrendChartProps) {
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: config.color }}
               />
-              <span className="text-xs text-foreground">{config.label}</span>
+              <span className={`${isExpanded ? 'text-sm' : 'text-xs'} text-foreground`}>{config.label}</span>
             </div>
           )
         })}
       </div>
       
-      <ChartContainer config={chartConfig} className="h-full w-full min-h-[200px]">
+      <ChartContainer config={chartConfig} className="h-full w-full min-h-[200px] overflow-visible">
         <LineChart
           accessibilityLayer
           data={trendData}
           margin={{
-            left: 12,
-            right: 12,
+            left: 20,
+            right: 20,
             top: 12,
-            bottom: 12,
+            bottom: 30, // Increased bottom margin for date labels
           }}
         >
           <CartesianGrid vertical={false} />
@@ -152,12 +163,28 @@ export function PlatformTrendChart({ dateRange }: PlatformTrendChartProps) {
             tickLine={false}
             axisLine={false}
             tickMargin={8}
+            interval={0} // Force all labels to be shown
             tickFormatter={(value) => {
               // Handle both date strings and objects
               if (typeof value === 'string') {
+                const date = new Date(value)
+                
+                // Format based on date range
+                if (dateRange === '7 days' || dateRange === '14 days') {
+                  // For 7 and 14 days: show date/month (e.g., "15/10")
+                  return `${date.getDate()}/${date.getMonth() + 1}`
+                } else if (dateRange === '30 days') {
+                  // For 30 days: show date/month format (e.g., "15/10")
+                  return `${date.getDate()}/${date.getMonth() + 1}`
+                }
+                
                 return value
               }
               return value
+            }}
+            tick={{ 
+              fontSize: isExpanded ? 12 : 10,
+              fill: 'currentColor'
             }}
           />
           <ChartTooltip 
@@ -178,16 +205,36 @@ export function PlatformTrendChart({ dateRange }: PlatformTrendChartProps) {
       </ChartContainer>
       
       {/* Footer with trend info */}
-      <div className="flex w-full items-start gap-2 text-sm mt-4">
-        <div className="grid gap-2">
-          <div className="flex items-center gap-2 leading-none font-medium">
-            Traffic trends for {dateRange} <TrendingUp className="h-4 w-4" />
-          </div>
-          <div className="text-muted-foreground flex items-center gap-2 leading-none">
-            Total {totalSessions.toLocaleString()} sessions across all sources
-          </div>
-        </div>
+    </div>
+  )
+
+  return (
+    <div className="h-full w-full relative">
+      {/* Expand Button - positioned in top-right corner */}
+      <div className="absolute top-2 right-2 z-10">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 bg-background/90 backdrop-blur-sm border-border/50 hover:bg-background shadow-sm"
+            >
+              <Expand className="h-4 w-4" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-auto">
+            <DialogHeader>
+              <DialogTitle>Traffic Trends - {dateRange}</DialogTitle>
+            </DialogHeader>
+            <div className="mt-4">
+              {renderChart(true)}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
+      
+      {/* Main Chart */}
+      {renderChart(false)}
     </div>
   )
 }

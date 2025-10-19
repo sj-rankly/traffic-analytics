@@ -11,6 +11,7 @@ interface SettingsModalProps {
   isOpen: boolean
   onClose: () => void
   onDisconnect: () => void
+  lastSyncTime?: string
 }
 
 interface ConnectionStatus {
@@ -28,13 +29,14 @@ interface ConnectionStatus {
   lastSynced?: string
 }
 
-export function SettingsModal({ isOpen, onClose, onDisconnect }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, onDisconnect, lastSyncTime }: SettingsModalProps) {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({ isConnected: false })
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false) // Start as false for immediate popup
   const [disconnecting, setDisconnecting] = useState(false)
 
   useEffect(() => {
     if (isOpen) {
+      // Show modal immediately, then fetch status in background
       fetchConnectionStatus()
     }
   }, [isOpen])
@@ -58,7 +60,7 @@ export function SettingsModal({ isOpen, onClose, onDisconnect }: SettingsModalPr
             accountName: data.ga4Property.accountName,
             propertyName: data.ga4Property.propertyName
           },
-          lastSynced: new Date().toISOString() // TODO: Get real last sync time from API
+          lastSynced: lastSyncTime || new Date().toISOString()
         })
       } else {
         setConnectionStatus({ isConnected: false })
@@ -109,138 +111,142 @@ export function SettingsModal({ isOpen, onClose, onDisconnect }: SettingsModalPr
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent 
+        className="sm:max-w-md" 
+        style={{ 
+          zIndex: 9999,
+          position: 'fixed'
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Account Settings</DialogTitle>
           <DialogDescription>
-            Manage your Google Analytics 4 connection and sync settings
+            Manage your Google Analytics connection and sync settings
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">Loading...</span>
+          {/* Connection Status */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium">Connection Status</h3>
+              {loading ? (
+                <div className="flex items-center gap-2">
+                  <RefreshCw className="h-3 w-3 animate-spin text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Loading...</span>
+                </div>
+              ) : (
+                <Badge 
+                  variant={connectionStatus.isConnected ? "default" : "destructive"}
+                  className="flex items-center gap-1"
+                >
+                  {connectionStatus.isConnected ? (
+                    <>
+                      <CheckCircle className="h-3 w-3" />
+                      Connected
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="h-3 w-3" />
+                      Disconnected
+                    </>
+                  )}
+                </Badge>
+              )}
             </div>
-          ) : (
-            <>
-              {/* Connection Status */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Connection Status</h3>
-                  <Badge 
-                    variant={connectionStatus.isConnected ? "default" : "destructive"}
-                    className="flex items-center gap-1"
-                  >
-                    {connectionStatus.isConnected ? (
-                      <>
-                        <CheckCircle className="h-3 w-3" />
-                        Connected
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="h-3 w-3" />
-                        Disconnected
-                      </>
-                    )}
-                  </Badge>
+
+            {connectionStatus.isConnected && connectionStatus.user && (
+              <div className="space-y-3">
+                <div className="p-3 bg-muted/50 rounded-lg">
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-xs text-muted-foreground">Account</span>
+                      <p className="text-sm font-medium">{connectionStatus.user.email}</p>
+                      {connectionStatus.user.name && (
+                        <p className="text-xs text-muted-foreground">{connectionStatus.user.name}</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {connectionStatus.isConnected && connectionStatus.user && (
-                  <div className="space-y-3">
-                    <div className="p-3 bg-muted/50 rounded-lg">
-                      <div className="space-y-2">
-                        <div>
-                          <span className="text-xs text-muted-foreground">Account</span>
-                          <p className="text-sm font-medium">{connectionStatus.user.email}</p>
-                          {connectionStatus.user.name && (
-                            <p className="text-xs text-muted-foreground">{connectionStatus.user.name}</p>
-                          )}
-                        </div>
+                {connectionStatus.ga4Property && (
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <div className="space-y-2">
+                      <div>
+                        <span className="text-xs text-muted-foreground">GA4 Property</span>
+                        <p className="text-sm font-medium">{connectionStatus.ga4Property.propertyName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {connectionStatus.ga4Property.accountName} • {connectionStatus.ga4Property.propertyId}
+                        </p>
                       </div>
                     </div>
-
-                    {connectionStatus.ga4Property && (
-                      <div className="p-3 bg-muted/50 rounded-lg">
-                        <div className="space-y-2">
-                          <div>
-                            <span className="text-xs text-muted-foreground">GA4 Property</span>
-                            <p className="text-sm font-medium">{connectionStatus.ga4Property.propertyName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {connectionStatus.ga4Property.accountName} • {connectionStatus.ga4Property.propertyId}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
+            )}
+          </div>
 
-              <Separator />
+          <Separator />
 
-              {/* Last Sync */}
+          {/* Last Sync */}
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium">Last Synced</h3>
+            <div className="flex items-center gap-2">
+              <RefreshCw className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                {formatLastSynced(connectionStatus.lastSynced)}
+              </span>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Actions */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-medium">Actions</h3>
+            
+            {connectionStatus.isConnected ? (
               <div className="space-y-2">
-                <h3 className="text-sm font-medium">Last Synced</h3>
-                <div className="flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {formatLastSynced(connectionStatus.lastSynced)}
-                  </span>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Actions */}
-              <div className="space-y-3">
-                <h3 className="text-sm font-medium">Actions</h3>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full justify-start"
+                  onClick={fetchConnectionStatus}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Refresh Connection Status
+                </Button>
                 
-                {connectionStatus.isConnected ? (
-                  <div className="space-y-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full justify-start"
-                      onClick={fetchConnectionStatus}
-                    >
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Refresh Connection Status
-                    </Button>
-                    
-                    <Button 
-                      variant="destructive" 
-                      size="sm" 
-                      className="w-full justify-start"
-                      onClick={handleDisconnect}
-                      disabled={disconnecting}
-                    >
-                      {disconnecting ? (
-                        <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="mr-2 h-4 w-4" />
-                      )}
-                      {disconnecting ? 'Disconnecting...' : 'Disconnect Account'}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button 
-                    variant="default" 
-                    size="sm" 
-                    className="w-full justify-start"
-                    onClick={() => {
-                      onClose()
-                      window.location.href = '/api/auth/google?returnUrl=/agent-analytics'
-                    }}
-                  >
-                    <CheckCircle className="mr-2 h-4 w-4" />
-                    Connect Google Analytics
-                  </Button>
-                )}
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  className="w-full justify-start"
+                  onClick={handleDisconnect}
+                  disabled={disconnecting}
+                >
+                  {disconnecting ? (
+                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="mr-2 h-4 w-4" />
+                  )}
+                  {disconnecting ? 'Disconnecting...' : 'Disconnect Account'}
+                </Button>
               </div>
-            </>
-          )}
+            ) : (
+              <Button 
+                variant="default" 
+                size="sm" 
+                className="w-full justify-start"
+                onClick={() => {
+                  onClose()
+                  window.location.href = '/api/auth/google?returnUrl=/agent-analytics'
+                }}
+              >
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Connect Google Analytics
+              </Button>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

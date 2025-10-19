@@ -166,5 +166,5 @@ When working correctly, you'll see:
 - Console logs showing data flow
 - Fast subsequent loads (from cache)
 
-**Enjoy your Agent Analytics Dashboard!** 🚀
+**Enjoy your Traffic Analytics Dashboard!** 🚀
 

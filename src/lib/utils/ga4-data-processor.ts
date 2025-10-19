@@ -23,7 +23,7 @@ export interface AggregatedData {
 }
 
 /**
- * Detect LLM provider from session source and medium
+ * Detect LLM provider from session source and medium (consistent approach)
  */
 export function detectLLMProvider(
   sessionSource: string,
@@ -32,6 +32,18 @@ export function detectLLMProvider(
 ): string | null {
   const combined = `${sessionSource} ${sessionMedium}`.toLowerCase()
 
+  // Use consistent platform detection patterns
+  if (/chatgpt|openai/i.test(combined)) return 'chatgpt'
+  if (/claude|anthropic/i.test(combined)) return 'claude'
+  if (/gemini|bard|google.*ai/i.test(combined)) return 'gemini'
+  if (/perplexity/i.test(combined)) return 'perplexity'
+  if (/copilot|bing.*chat/i.test(combined)) return 'copilot'
+  if (/xai|grok/i.test(combined)) return 'xai'
+  if (/poe|quora/i.test(combined)) return 'poe'
+  if (/character\.ai/i.test(combined)) return 'character-ai'
+  if (/deepseek/i.test(combined)) return 'deepseek'
+
+  // Fallback to keyword matching for other platforms
   for (const keyword of llmKeywords) {
     if (combined.includes(keyword.toLowerCase())) {
       // Map keywords to provider names

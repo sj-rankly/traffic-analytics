@@ -5,8 +5,8 @@ import { transformToPlatformSplit } from '@/lib/utils/ga4-transformer'
 import { connectToDatabase } from '@/lib/mongodb/client'
 import AnalyticsData from '@/lib/mongodb/models/analytics-data'
 
-const DATA_URL = (propertyId: string) => `https://analyticsdata.googleapis.com/v1beta/${propertyId}:runReport`
-const CACHE_DURATION_MS = 5 * 60 * 1000 // 5 minutes
+const DATA_URL = (propertyId: string) => `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`
+const CACHE_DURATION_MS = 1 * 60 * 1000 // 1 minute for testing
 
 export async function GET(request: Request) {
   console.log('📊 [platform-split] Starting request')
@@ -64,20 +64,31 @@ export async function GET(request: Request) {
   // Map date range to GA4 format
   const dateRangeMap: Record<string, string> = {
     '7 days': '7daysAgo',
+    '14 days': '14daysAgo',
     '30 days': '30daysAgo',
-    '90 days': '90daysAgo',
   }
   const startDate = dateRangeMap[dateRange] || '30daysAgo'
 
   const body = {
     dateRanges: [{ startDate, endDate: 'today' }],
     dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }],
-    metrics: [{ name: 'sessions' }, { name: 'engagementRate' }, { name: 'conversions' }],
+    metrics: [
+      { name: 'sessions' },
+      { name: 'engagementRate' },
+      { name: 'conversions' },
+      { name: 'bounceRate' },
+      { name: 'averageSessionDuration' },
+      { name: 'screenPageViewsPerSession' },
+      { name: 'newUsers' },
+      { name: 'totalUsers' }
+    ],
     keepEmptyRows: false,
     limit: 10000,
   }
 
   console.log('🔍 [platform-split] Calling GA4 API:', DATA_URL(sess.propertyId))
+  console.log('🔍 [platform-split] Request body:', JSON.stringify(body, null, 2))
+  console.log('🔍 [platform-split] Access token (first 20 chars):', sess.accessToken?.substring(0, 20))
   
   const res = await fetch(DATA_URL(sess.propertyId), {
     method: 'POST',
@@ -89,10 +100,23 @@ export async function GET(request: Request) {
     cache: 'no-store',
   })
 
+  console.log('🔍 [platform-split] GA4 API response status:', res.status)
+  
   if (!res.ok) {
     const err = await res.text()
-    console.error('❌ [platform-split] GA4 API failed:', { status: res.status, error: err })
-    return NextResponse.json({ error: 'DATA_API_FAILED', detail: err }, { status: 500 })
+    console.error('❌ [platform-split] GA4 API failed:', { 
+      status: res.status, 
+      statusText: res.statusText,
+      error: err,
+      propertyId: sess.propertyId,
+      accessTokenLength: sess.accessToken?.length
+    })
+    return NextResponse.json({ 
+      error: 'DATA_API_FAILED', 
+      detail: err,
+      status: res.status,
+      statusText: res.statusText
+    }, { status: 500 })
   }
 
   const json = await res.json()

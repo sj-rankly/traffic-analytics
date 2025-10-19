@@ -5,8 +5,8 @@ import { transformToLLMPlatforms } from '@/lib/utils/ga4-transformer'
 import { connectToDatabase } from '@/lib/mongodb/client'
 import AnalyticsData from '@/lib/mongodb/models/analytics-data'
 
-const DATA_URL = (propertyId: string) => `https://analyticsdata.googleapis.com/v1beta/${propertyId}:runReport`
-const CACHE_DURATION_MS = 5 * 60 * 1000 // 5 minutes
+const DATA_URL = (propertyId: string) => `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`
+const CACHE_DURATION_MS = 1 * 60 * 1000 // 1 minute for testing
 
 export async function GET(request: Request) {
   console.log('🤖 [llm-platforms] Starting request')
@@ -64,15 +64,34 @@ export async function GET(request: Request) {
   // Map date range to GA4 format
   const dateRangeMap: Record<string, string> = {
     '7 days': '7daysAgo',
+    '14 days': '14daysAgo',
     '30 days': '30daysAgo',
-    '90 days': '90daysAgo',
   }
   const startDate = dateRangeMap[dateRange] || '30daysAgo'
 
   const body = {
     dateRanges: [{ startDate, endDate: 'today' }],
-    dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }],
-    metrics: [{ name: 'sessions' }, { name: 'engagementRate' }, { name: 'conversions' }],
+    dimensions: [{ name: 'pageReferrer' }],
+    dimensionFilter: {
+      filter: {
+        fieldName: 'pageReferrer',
+        stringFilter: {
+          matchType: 'PARTIAL_REGEXP',
+          value: '(chatgpt|claude|gemini|perplexity|copilot|bard|openai|anthropic|xai|grok|poe|character\\.ai)',
+          caseSensitive: false
+        }
+      }
+    },
+    metrics: [
+      { name: 'sessions' },
+      { name: 'engagementRate' },
+      { name: 'conversions' },
+      { name: 'bounceRate' },
+      { name: 'averageSessionDuration' },
+      { name: 'screenPageViewsPerSession' },
+      { name: 'newUsers' },
+      { name: 'totalUsers' }
+    ],
     keepEmptyRows: false,
     limit: 10000,
   }

@@ -115,7 +115,7 @@ export async function GET(request: NextRequest) {
       email: userInfo.email,
       accessToken: access_token,
       refreshToken: refresh_token,
-      expiresAt: Date.now() + (tokens.expires_in ?? 3600) * 1000,
+      expiresAt: Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days
       propertyId: undefined, // to be set by user
     }
 

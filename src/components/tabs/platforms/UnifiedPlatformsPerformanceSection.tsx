@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { ArrowUp, ArrowDown, Info, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { Info, Minus } from 'lucide-react'
+import { ModernTrendUp, ModernTrendDown } from '@/components/ui/modern-arrows'
 
 interface UnifiedPlatformsPerformanceSectionProps {
   realLLMData?: any
@@ -101,9 +102,9 @@ function UnifiedPlatformsPerformanceSection({ realLLMData, isLoading = false }: 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
       case 'up':
-        return <ArrowUp className="w-3 h-3" />
+        return <ModernTrendUp className="w-3 h-3" />
       case 'down':
-        return <ArrowDown className="w-3 h-3" />
+        return <ModernTrendDown className="w-3 h-3" />
       default:
         return <Minus className="w-3 h-3" />
     }

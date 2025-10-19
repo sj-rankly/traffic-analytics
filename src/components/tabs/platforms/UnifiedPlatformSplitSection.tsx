@@ -7,7 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ArrowUp, ArrowDown, Info, Settings, ChevronDown, TrendingUp, BarChart, PieChart as PieChartIcon } from 'lucide-react'
+import { Info, Settings, ChevronDown, BarChart, PieChart as PieChartIcon } from 'lucide-react'
+import { ModernTrendUp, ModernTrendDown, TrendArrowUp } from '@/components/ui/modern-arrows'
 import { PieChart, Pie, Cell, ResponsiveContainer, Label } from 'recharts'
 import { PlatformTrendChart } from '@/components/charts/PlatformTrendChart'
 
@@ -32,7 +33,9 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
     platformSplitData,
     rankings,
     totalSessions,
-    hasData: platformSplitData.length > 0
+    hasData: platformSplitData.length > 0,
+    realLLMDataKeys: realLLMData ? Object.keys(realLLMData) : [],
+    dataKeys: realLLMData?.data ? Object.keys(realLLMData.data) : []
   })
 
   // Show loading skeleton if loading
@@ -87,9 +90,14 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
     )
   }
 
-  // Get the top platform for display
-  const topPlatform = platformSplitData[0]
-  const topPlatformShare = topPlatform?.value || 0
+  // Calculate total traffic from all sources
+  const allSourcesTotalSessions = rankings.reduce((sum: number, ranking: any) => sum + (ranking.sessions || 0), 0);
+  const allSourcesTotalChange = rankings.reduce((sum: number, ranking: any) => sum + (ranking.change || 0), 0);
+  const allSourcesTotalTrend = allSourcesTotalChange > 0 ? 'up' : allSourcesTotalChange < 0 ? 'down' : null;
+  
+  // Get top platform data for display
+  const topPlatform = platformSplitData[0];
+  const topPlatformShare = topPlatform?.value || 0;
 
   return (
     <div className="w-full space-y-4">
@@ -128,7 +136,7 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-full">
                       <DropdownMenuItem onClick={() => setChartType('trend')}>
-                        <TrendingUp className="mr-2 h-4 w-4" />
+                        <TrendArrowUp className="mr-2 h-4 w-4" />
                         Trend Chart
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setChartType('donut')}>
@@ -146,15 +154,21 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                 {/* Title and Score Display */}
                 <div className="space-y-2">
                   <div className="flex items-baseline gap-3">
-                    <div className="metric text-xl font-semibold text-foreground">{topPlatformShare.toFixed(1)}%</div>
-                    <Badge variant="outline" className="caption h-5 px-2 border-blue-500 text-blue-500 bg-blue-500/10">
-                      {topPlatform?.name || 'N/A'}
-                    </Badge>
+                    <div className="metric text-xl font-semibold text-foreground">
+                      {allSourcesTotalSessions.toLocaleString()}
+                      {allSourcesTotalTrend && (
+                        <span className={`text-sm font-normal ml-1 ${
+                          allSourcesTotalTrend === 'up' ? 'text-green-500' : 'text-red-500'
+                        }`}>
+                          ({allSourcesTotalTrend === 'up' ? '+' : '-'}{Math.abs(allSourcesTotalChange).toLocaleString()})
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
                 {/* Contained Chart */}
-                <div className="relative h-64 bg-gray-50 dark:bg-gray-900/20 rounded-lg p-4">
+                <div className="relative h-80 bg-gray-50 dark:bg-gray-900/20 rounded-lg p-6">
                   {chartType === 'trend' && (
                     <PlatformTrendChart dateRange={dateRange} />
                   )}
@@ -236,11 +250,18 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                             innerRadius={40}
                             outerRadius={80}
                             strokeWidth={2}
+                            cursor="pointer"
                             onMouseEnter={(data, index) => {
+                              console.log('🍩 Donut hover:', { data, index })
                               setActiveIndex(index)
                             }}
                             onMouseLeave={() => {
+                              console.log('🍩 Donut leave')
                               setActiveIndex(-1)
+                            }}
+                            onClick={(data, index) => {
+                              console.log('🍩 Donut click:', { data, index })
+                              setActiveIndex(index)
                             }}
                           >
                             {platformSplitData.map((entry: any, index: number) => (
@@ -248,9 +269,11 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                                 key={`cell-${index}`} 
                                 fill={entry.color}
                                 stroke={activeIndex === index ? '#fff' : 'none'}
-                                strokeWidth={activeIndex === index ? 2 : 0}
+                                strokeWidth={activeIndex === index ? 3 : 0}
                                 style={{
-                                  filter: activeIndex === index ? 'brightness(1.1)' : 'none'
+                                  filter: activeIndex === index ? 'brightness(1.2) drop-shadow(0 0 8px rgba(255,255,255,0.3))' : 'none',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.2s ease'
                                 }}
                               />
                             ))}
@@ -270,14 +293,18 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                                         y={viewBox.cy}
                                         className="fill-foreground text-lg font-bold"
                                       >
-                                        {Math.round(topPlatformShare)}%
+                                        {activeIndex >= 0 && platformSplitData[activeIndex] 
+                                          ? Math.round(platformSplitData[activeIndex].value)
+                                          : Math.round(topPlatformShare)}%
                                       </tspan>
                                       <tspan
                                         x={viewBox.cx}
                                         y={(viewBox.cy || 0) + 16}
                                         className="fill-muted-foreground text-xs"
                                       >
-                                        {topPlatform?.name || 'N/A'}
+                                        {activeIndex >= 0 && platformSplitData[activeIndex] 
+                                          ? platformSplitData[activeIndex].name
+                                          : topPlatform?.name || 'N/A'}
                                       </tspan>
                                     </text>
                                   )
@@ -325,13 +352,13 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
 
                 {/* Horizontal Bar Chart */}
                 <div className="space-y-2 pb-4 relative">
-                  <Table className="w-full">
+                  <Table className="w-full min-w-[400px]">
                     <TableHeader>
                       <TableRow className="border-border/60">
-                        <TableHead className="caption text-muted-foreground py-2 px-3">
+                        <TableHead className="caption text-muted-foreground py-2 pl-0 pr-3">
                           Platform
                         </TableHead>
-                        <TableHead className="text-right caption text-muted-foreground py-2 px-3 w-14">
+                        <TableHead className="text-right caption text-muted-foreground py-2 px-3 w-24">
                           Share
                         </TableHead>
                       </TableRow>
@@ -351,7 +378,7 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                             key={ranking.rank} 
                             className="border-border/60 hover:bg-muted/30 transition-colors"
                           >
-                            <TableCell className="py-2 px-3">
+                            <TableCell className="py-2 pl-0 pr-3">
                               <div className="space-y-1">
                                 {/* Platform name with colored dot */}
                                 <div className="flex items-center gap-2">
@@ -360,7 +387,7 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                                     style={{ backgroundColor: platformSplitData[index]?.color || '#6B7280' }}
                                   />
                                   <div className="flex items-center gap-1">
-                                    <span className="text-xs font-medium text-foreground">
+                                    <span className="text-xs font-medium" style={{ color: platformSplitData[index]?.color || '#6B7280' }}>
                                       {ranking.name}
                                     </span>
                                     {ranking.name === 'Other' && (
@@ -400,26 +427,23 @@ function UnifiedPlatformSplitSection({ realLLMData, dateRange = '30 days', isLoa
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell className="text-right py-2 px-3 w-14">
-                              <div className="flex items-center justify-end gap-1">
-                                <span className="text-xs text-foreground font-medium">
+                            <TableCell className="text-right py-2 px-3 w-24">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm text-foreground font-medium">
                                   {ranking.percentage}
                                 </span>
-                                <Badge 
-                                  variant="outline" 
-                                  className={`text-[9px] h-3 px-1 flex items-center gap-0.5 font-semibold ${
-                                    trend === 'up'
-                                      ? 'border-green-500 text-foreground bg-green-500/20' 
-                                      : 'border-red-500 text-foreground bg-red-500/20'
-                                  }`}
-                                >
+                                <div className="flex items-center gap-1">
                                   {trend === 'up' ? (
-                                    <ArrowUp className="w-2 h-2" />
+                                    <ModernTrendUp className="w-3 h-3 text-green-500" />
                                   ) : (
-                                    <ArrowDown className="w-2 h-2" />
+                                    <ModernTrendDown className="w-3 h-3 text-red-500" />
                                   )}
-                                  {percentageChange}%
-                                </Badge>
+                                  <span className={`text-xs font-medium ${
+                                    trend === 'up' ? 'text-green-500' : 'text-red-500'
+                                  }`}>
+                                    {percentageChange}%
+                                  </span>
+                                </div>
                               </div>
                             </TableCell>
                           </TableRow>

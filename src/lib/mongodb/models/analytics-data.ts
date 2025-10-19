@@ -4,7 +4,8 @@ export interface IAnalyticsData extends mongoose.Document {
   userId: string
   propertyId: string
   dateRange: string
-  dataType: 'platform_split' | 'llm_platforms' | 'pages'
+  dataType: 'platform_split' | 'llm_platforms' | 'pages' | 'geo' | 'devices'
+  conversionEvent?: string
   data: any
   fetchedAt: Date
   createdAt: Date
@@ -31,7 +32,12 @@ const AnalyticsDataSchema = new mongoose.Schema<IAnalyticsData>(
     dataType: {
       type: String,
       required: true,
-      enum: ['platform_split', 'llm_platforms', 'pages'],
+      enum: ['platform_split', 'llm_platforms', 'pages', 'geo', 'devices'],
+      index: true,
+    },
+    conversionEvent: {
+      type: String,
+      required: false,
       index: true,
     },
     data: {
@@ -46,11 +52,12 @@ const AnalyticsDataSchema = new mongoose.Schema<IAnalyticsData>(
   },
   {
     timestamps: true,
+    strict: false, // Allow additional fields
   }
 )
 
 // Compound index for efficient queries
-AnalyticsDataSchema.index({ userId: 1, propertyId: 1, dateRange: 1, dataType: 1 })
+AnalyticsDataSchema.index({ userId: 1, propertyId: 1, dateRange: 1, dataType: 1, conversionEvent: 1 })
 
 export default mongoose.models.AnalyticsData || mongoose.model<IAnalyticsData>('AnalyticsData', AnalyticsDataSchema)
 

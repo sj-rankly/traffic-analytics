@@ -29,7 +29,7 @@ export async function ensureAccessToken(session: RanklySession): Promise<RanklyS
   const updated: RanklySession = {
     ...session,
     accessToken: data.access_token,
-    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
+    expiresAt: session.expiresAt, // Keep original session expiration (30 days)
   }
 
   await writeSession(updated)

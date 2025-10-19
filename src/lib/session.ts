@@ -7,6 +7,9 @@ export type RanklySession = {
   refreshToken: string
   expiresAt: number       // epoch ms
   propertyId?: string     // GA4 property selected by user
+  propertyName?: string   // GA4 property name
+  accountName?: string    // GA4 account name
+  accountId?: string      // GA4 account ID
 }
 
 const COOKIE_NAME = 'rk_session'
@@ -44,6 +47,23 @@ export async function writeSession(sess: RanklySession) {
 }
 
 export async function clearSession() {
-  const cookieStore = await cookies()
-  cookieStore.delete(COOKIE_NAME)
+  try {
+    const cookieStore = await cookies()
+    // Try to delete the cookie first
+    cookieStore.delete(COOKIE_NAME)
+    
+    // Also set it to expire immediately as a fallback
+    cookieStore.set(COOKIE_NAME, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 0, // Expire immediately
+    })
+    
+    console.log('✅ Session cookie cleared successfully')
+  } catch (error) {
+    console.error('❌ Error clearing session cookie:', error)
+    throw error
+  }
 }

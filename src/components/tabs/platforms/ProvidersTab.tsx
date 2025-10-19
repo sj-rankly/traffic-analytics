@@ -10,7 +10,7 @@ import type { Range } from '@/types/traffic'
 import { UnifiedCard, UnifiedCardContent } from '@/components/ui/unified-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { ArrowUp, ArrowDown } from 'lucide-react'
+import { ModernTrendUp, ModernTrendDown } from '@/components/ui/modern-arrows'
 
 interface PlatformsTabProps {
   range: Range
@@ -159,14 +159,14 @@ export function PlatformsTab({ range, realLLMData }: PlatformsTabProps) {
                           variant="outline"
                           className="caption h-5 px-2 border-green-500 text-green-500 bg-green-500/10"
                         >
-                          <ArrowUp className="w-3 h-3" />
+                          <ModernTrendUp className="w-3 h-3" />
                         </Badge>
                       ) : platform.trend === 'down' ? (
                         <Badge
                           variant="outline"
                           className="caption h-5 px-2 border-red-500 text-red-500 bg-red-500/10"
                         >
-                          <ArrowDown className="w-3 h-3" />
+                          <ModernTrendDown className="w-3 h-3" />
                         </Badge>
                       ) : (
                         <span className="caption text-muted-foreground">—</span>

@@ -8,27 +8,40 @@
 
 import type { Range } from '@/types/traffic'
 import { UnifiedPlatformSplitSection } from './UnifiedPlatformSplitSection'
+import { UnifiedTrafficPerformanceSection } from './UnifiedTrafficPerformanceSection'
 import { UnifiedPlatformsSplitSection } from './UnifiedPlatformsSplitSection'
-import { UnifiedPlatformsPerformanceSection } from './UnifiedPlatformsPerformanceSection'
+import { UnifiedLLMPlatformPerformanceSection } from './UnifiedLLMPlatformPerformanceSection'
+import { PlatformSkeleton } from '@/components/ui/platform-skeleton'
 
 interface PlatformsTabProps {
   range: Range
   realLLMData?: any
+  realPlatformData?: any
   dateRange?: string
   isLoading?: boolean
 }
 
-export function PlatformsTab({ range, realLLMData, dateRange = '30 days', isLoading = false }: PlatformsTabProps) {
+export function PlatformsTab({ range, realLLMData, realPlatformData, dateRange = '30 days', isLoading = false }: PlatformsTabProps) {
+  // Show skeleton if no data and not loading
+  if ((!realLLMData || !realLLMData.data || !realLLMData.data.platforms || realLLMData.data.platforms.length === 0) && 
+      (!realPlatformData || !realPlatformData.data || !realPlatformData.data.platforms || realPlatformData.data.platforms.length === 0) && 
+      !isLoading) {
+    return <PlatformSkeleton />
+  }
+
   return (
     <div className="space-y-6">
       {/* Traffic Split Section */}
-      <UnifiedPlatformSplitSection realLLMData={realLLMData} dateRange={dateRange} isLoading={isLoading} />
+      <UnifiedPlatformSplitSection realLLMData={realPlatformData} dateRange={dateRange} isLoading={isLoading} />
+
+      {/* Traffic Performance Section */}
+      <UnifiedTrafficPerformanceSection realPlatformData={realPlatformData} dateRange={dateRange} isLoading={isLoading} />
 
       {/* Platforms Split Section */}
       <UnifiedPlatformsSplitSection realLLMData={realLLMData} dateRange={dateRange} isLoading={isLoading} />
 
-      {/* Platforms Performance Section */}
-      <UnifiedPlatformsPerformanceSection realLLMData={realLLMData} isLoading={isLoading} />
+      {/* LLM Platform Performance Section */}
+      <UnifiedLLMPlatformPerformanceSection realLLMData={realLLMData} dateRange={dateRange} isLoading={isLoading} />
     </div>
   )
 }
